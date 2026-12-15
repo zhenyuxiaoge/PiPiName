@@ -1,0 +1,26 @@
+{
+  "name": "有仙则名 · 国风诗词起名",
+  "short_name": "有仙则名",
+  "description": "融合生辰八字五行生克、康熙字典三才五格数理与古典名篇意境构思的国风起名工具",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F6F3EC",
+  "theme_color": "#F6F3EC",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

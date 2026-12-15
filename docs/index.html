@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
+    />
+    <title>有仙则名 · 国风起名</title>
+
+    <!-- iOS 主屏幕独立 Web App 配置（全屏无地址栏、永久不过期） -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="有仙则名" />
+    <meta name="theme-color" content="#F6F3EC" />
+
+    <link rel="icon" type="image/png" href="./assets/favicon.png" />
+    <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-spacer"></div>
+        <h1 class="topbar-title">有仙则名 · 国风起名</h1>
+        <button id="btn-open-settings" class="icon-btn" type="button" aria-label="偏好设置">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span id="api-key-dot" class="key-dot missing" title="API Key 状态"></span>
+        </button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- 仅在手机浏览器非独立模式下提醒可添加到主屏幕 -->
+      <div id="install-banner" class="install-banner hidden">
+        <span>
+          点底部 Safari 分享按钮 → <strong>添加到主屏幕</strong>，即可像原生 App 一样全屏使用且<strong>永久不过期</strong>。
+        </span>
+        <button id="btn-close-banner" class="banner-close" type="button" aria-label="关闭">×</button>
+      </div>
+
+      <!-- 输入面板 -->
+      <section class="panel">
+        <div class="form-rows">
+          <div class="form-row">
+            <span class="row-label">姓氏</span>
+            <input
+              id="input-surname"
+              class="text-input"
+              type="text"
+              maxlength="4"
+              value="蒋"
+              placeholder="如：许、林、蒋"
+            />
+          </div>
+
+          <div class="form-row">
+            <span class="row-label">性别</span>
+            <div class="segmented" id="seg-gender">
+              <button type="button" class="seg-btn active" data-value="不限">不限</button>
+              <button type="button" class="seg-btn" data-value="女">女宝宝</button>
+              <button type="button" class="seg-btn" data-value="男">男宝宝</button>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <span class="row-label">生辰</span>
+            <div class="birth-control">
+              <span id="birth-unset-label" class="birth-hint">不限八字（日常姓氏推广）</span>
+              <input
+                id="input-birthdate"
+                class="text-input hidden"
+                type="datetime-local"
+              />
+              <button id="btn-toggle-birth" type="button" class="chip-btn">设置生辰</button>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <span class="row-label">指定诗句</span>
+            <input
+              id="input-poem"
+              class="text-input"
+              type="text"
+              placeholder="选填：留空则从古籍库海选"
+            />
+            <button id="btn-clear-poem" type="button" class="chip-btn danger hidden">清空</button>
+          </div>
+
+          <div class="form-row">
+            <span class="row-label">输出格式</span>
+            <div class="segmented" id="seg-mode">
+              <button type="button" class="seg-btn active" data-value="0">图+文</button>
+              <button type="button" class="seg-btn" data-value="1">仅文字</button>
+            </div>
+          </div>
+
+          <button id="btn-generate" type="button" class="primary-btn">
+            <span>✦</span>
+            <span id="btn-generate-text">开始构思诗境佳名</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 加载状态 -->
+      <section id="loading-section" class="panel loading-box hidden">
+        <div class="spinner"></div>
+        <div id="loading-label">正在推演三才五格与古典名篇意境...</div>
+      </section>
+
+      <!-- 结果区域 -->
+      <section id="results-section" class="results-stack hidden">
+        <!-- 八字排盘摘要（开启生辰时显示） -->
+        <div id="bazi-summary-box" class="bazi-bar hidden">
+          <div id="bazi-pillars-text" class="bazi-pillars"></div>
+          <div id="bazi-summary-text"></div>
+        </div>
+
+        <!-- 图+文 视图 -->
+        <div id="post-mode-view" class="panel results-stack">
+          <div id="seg-candidates" class="segmented"></div>
+
+          <div class="canvas-wrap">
+            <canvas id="card-canvas" width="1079" height="1344"></canvas>
+          </div>
+
+          <div class="detail-card">
+            <div id="detail-meta" class="detail-meta"></div>
+            <p id="detail-conception" class="detail-conception"></p>
+          </div>
+
+          <div class="action-group">
+            <button id="btn-save-card" type="button" class="action-btn indigo">
+              <span>保存当前卡片至相册 (1079×1344 高清)</span>
+            </button>
+            <button id="btn-copy-post" type="button" class="action-btn bamboo">
+              <span>一键复制小红书爆款文案</span>
+            </button>
+            <button id="btn-preview-modal" type="button" class="secondary-link-btn">
+              微信内打不开分享？点此打开高清原图长按保存
+            </button>
+          </div>
+        </div>
+
+        <!-- 仅文字 视图 -->
+        <div id="reply-mode-view" class="panel results-stack hidden">
+          <div style="font-size: 14px; font-weight: 600;">💬 评论区高情商秒回文案：</div>
+          <div id="reply-text-box" class="reply-box"></div>
+          <button id="btn-copy-reply" type="button" class="action-btn cinnabar">
+            <span>一键复制评论回复文案</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- 偏好设置弹窗 -->
+    <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <h2 class="modal-title">偏好设置</h2>
+          <button id="btn-save-settings" type="button" class="modal-done">完成</button>
+        </div>
+
+        <div class="field-group">
+          <label for="input-api-key">DeepSeek API Key</label>
+          <div class="key-input-wrap">
+            <input
+              id="input-api-key"
+              class="text-input"
+              type="password"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              placeholder="sk-..."
+            />
+            <button id="btn-toggle-key-vis" type="button" class="chip-btn">显示</button>
+          </div>
+          <p class="hint-text">
+            密钥仅保存在当前手机本地存储（localStorage），直连 DeepSeek 官方接口，绝不经过第三方服务器。留空时也可离线使用古籍数理海选。
+          </p>
+        </div>
+
+        <div class="field-group">
+          <label>模型版本</label>
+          <div class="segmented" id="seg-model">
+            <button type="button" class="seg-btn active" data-value="deepseek-chat">
+              DeepSeek-V3 (极速文学)
+            </button>
+            <button type="button" class="seg-btn" data-value="deepseek-reasoner">
+              DeepSeek-R1 (深度思考)
+            </button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label>关于「有仙则名」PWA 版</label>
+          <p class="hint-text">
+            融合生辰八字五行生克、康熙字典三才五格数理（3.28 万句古典诗词本地离线库）与 DeepSeek 诗意构思。添加到主屏幕后永久有效，无 7 天签名限制。
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 长按保存大图弹窗（兼容微信内置浏览器等环境） -->
+    <div id="image-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <h2 class="modal-title">长按下方图片存储至相册</h2>
+          <button id="btn-close-image-modal" type="button" class="modal-done">关闭</button>
+        </div>
+        <img id="modal-card-img" class="preview-img" alt="起名卡片高清预览" />
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>
