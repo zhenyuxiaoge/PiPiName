@@ -3,12 +3,20 @@ const BEST_STROKE_NUMBERS = new Set([
   29, 31, 32, 33, 35, 37, 39, 41, 45, 47, 48, 52, 57, 61, 63, 65, 67, 68, 81
 ]);
 
+const GENERAL_STROKE_NUMBERS = new Set([27, 38, 42, 55, 58, 71, 72, 73, 77, 78]);
+
 const GOOD_SANCAI = new Set([
   "木木木", "木木火", "木木土", "木火木", "木火土", "木水木", "木水金", "木水水",
   "火木木", "火木火", "火木土", "火火木", "火火土", "火土火", "火土土", "火土金",
   "土火木", "土火火", "土火土", "土土火", "土土土", "土土金", "土金土", "土金金", "土金水",
   "金土火", "金土土", "金土金", "金金土", "金水木", "金水金",
   "水木木", "水木火", "水木土", "水木水", "水金土", "水金水", "水水木", "水水金"
+]);
+
+const GENERAL_SANCAI = new Set([
+  "木火火", "木土火", "火木水", "火火火", "土木木", "土木火", "土土木",
+  "金土木", "金金金", "金金水", "金水水", "水火木", "水土火", "水土土",
+  "水土金", "水金金", "水水水"
 ]);
 
 const FAMOUS_KEYWORDS = [
@@ -92,21 +100,29 @@ function wuxingOfNumber(num) {
   }
 }
 
-function computeValidDoubleStrokes(strokeX) {
+function isStrokeLucky(num, allowGeneral) {
+  return BEST_STROKE_NUMBERS.has(num) || (allowGeneral && GENERAL_STROKE_NUMBERS.has(num));
+}
+
+function isSancaiLucky(sancai, allowGeneral) {
+  return GOOD_SANCAI.has(sancai) || (allowGeneral && GENERAL_SANCAI.has(sancai));
+}
+
+function computeValidDoubleStrokes(strokeX, { maxStroke = 14, allowGeneral = false } = {}) {
   const result = new Set();
-  for (let st1 = 1; st1 <= 14; st1++) {
+  for (let st1 = 1; st1 <= maxStroke; st1++) {
     const renGe = strokeX + st1;
-    if (!BEST_STROKE_NUMBERS.has(renGe)) continue;
-    for (let st2 = 1; st2 <= 14; st2++) {
+    if (!isStrokeLucky(renGe, allowGeneral)) continue;
+    for (let st2 = 1; st2 <= maxStroke; st2++) {
       const diGe = st1 + st2;
       const zongGe = strokeX + st1 + st2;
       const waiGe = zongGe - renGe + 1;
       const isLucky =
-        BEST_STROKE_NUMBERS.has(diGe) &&
-        BEST_STROKE_NUMBERS.has(zongGe) &&
-        BEST_STROKE_NUMBERS.has(waiGe);
+        isStrokeLucky(diGe, allowGeneral) &&
+        isStrokeLucky(zongGe, allowGeneral) &&
+        isStrokeLucky(waiGe, allowGeneral);
       const sancai = wuxingOfNumber(strokeX + 1) + wuxingOfNumber(renGe) + wuxingOfNumber(diGe);
-      if (isLucky && GOOD_SANCAI.has(sancai)) {
+      if (isLucky && isSancaiLucky(sancai, allowGeneral)) {
         result.add(`${st1}-${st2}`);
       }
     }
@@ -114,17 +130,17 @@ function computeValidDoubleStrokes(strokeX) {
   return result;
 }
 
-function computeValidSingleStrokes(strokeX) {
+function computeValidSingleStrokes(strokeX, { maxStroke = 14, allowGeneral = false } = {}) {
   const result = new Set();
   const tianWx = wuxingOfNumber(strokeX + 1);
-  for (let st1 = 1; st1 <= 14; st1++) {
+  for (let st1 = 1; st1 <= maxStroke; st1++) {
     const renGe = strokeX + st1;
     const diGe = st1 + 1;
     const sancai = tianWx + wuxingOfNumber(renGe) + wuxingOfNumber(diGe);
     if (
-      BEST_STROKE_NUMBERS.has(renGe) &&
-      BEST_STROKE_NUMBERS.has(diGe) &&
-      GOOD_SANCAI.has(sancai)
+      isStrokeLucky(renGe, allowGeneral) &&
+      isStrokeLucky(diGe, allowGeneral) &&
+      isSancaiLucky(sancai, allowGeneral)
     ) {
       result.add(st1);
     }
@@ -200,16 +216,29 @@ function buildCandidate(firstName, st1, st2, poem, ctx) {
   const sancai = wuxingOfNumber(tianGe) + wuxingOfNumber(renGe) + wuxingOfNumber(diGe);
   const charWx = Array.from(firstName).map((ch) => ctx.corpus.wuxing[ch] || "水");
 
+  const zongGe = st2 !== null ? ctx.strokeX + st1 + st2 : ctx.strokeX + st1;
+  const waiGe = st2 !== null ? zongGe - renGe + 1 : 2;
+  const allGridBest =
+    BEST_STROKE_NUMBERS.has(renGe) &&
+    BEST_STROKE_NUMBERS.has(diGe) &&
+    (st2 === null || (BEST_STROKE_NUMBERS.has(zongGe) && BEST_STROKE_NUMBERS.has(waiGe)));
+  const favHits = ctx.bazi?.favorableWuxing?.length
+    ? charWx.filter((w) => ctx.bazi.favorableWuxing.includes(w)).length
+    : 0;
+
   let score = 75 + Math.floor(Math.random() * 8);
+  if (allGridBest) score += 4;
   if (GOOD_SANCAI.has(sancai)) score += 5;
-  if (poem.s.includes(ctx.surname)) score += 16;
+  if (poem.s.includes(ctx.surname)) {
+    score += !ctx.bazi?.favorableWuxing?.length || favHits > 0 ? 16 : 5;
+  }
   if (FAMOUS_KEYWORDS.some((kw) => poem.t.includes(kw))) score += 6;
   const sentLen = Array.from(poem.s).length;
   if (sentLen >= 10 && sentLen <= 18) score += 3;
 
   if (ctx.bazi) {
-    if (charWx.some((w) => ctx.bazi.favorableWuxing.includes(w))) score += 8;
-    if (charWx.some((w) => ctx.bazi.missingWuxing.includes(w))) score += 6;
+    if (favHits > 0) score += 18 + (favHits >= 2 ? 8 : 0);
+    if (charWx.some((w) => ctx.bazi.missingWuxing.includes(w))) score += 8;
   }
 
   const fullName = ctx.surname + firstName;
@@ -277,12 +306,43 @@ function scanClause(clause, poem, ctx, candidateMap) {
   }
 }
 
-function selectDiverseTop(candidateMap, limit) {
+function hasFavorableWuxing(item, favList) {
+  return item.charWuxing.some((w) => favList.includes(w));
+}
+
+function selectDiverseTop(candidateMap, limit, bazi) {
   const values = shuffleInPlace(Array.from(candidateMap.values()));
   values.sort((a, b) => b.score - a.score);
 
   const pool = [];
   const titleCount = new Map();
+  const favList = bazi?.favorableWuxing || [];
+
+  if (favList.length > 0) {
+    const favItems = values.filter((item) => hasFavorableWuxing(item, favList));
+    const otherItems = values.filter((item) => !hasFavorableWuxing(item, favList));
+
+    for (const item of favItems) {
+      const cnt = titleCount.get(item.poemTitle) || 0;
+      if (cnt >= 2) continue;
+      pool.push(item);
+      titleCount.set(item.poemTitle, cnt + 1);
+      if (pool.length >= limit) break;
+    }
+
+    const minFavPool = Math.min(limit, 12);
+    if (pool.length < minFavPool) {
+      for (const item of otherItems) {
+        const cnt = titleCount.get(item.poemTitle) || 0;
+        if (cnt >= 2) continue;
+        pool.push(item);
+        titleCount.set(item.poemTitle, cnt + 1);
+        if (pool.length >= minFavPool) break;
+      }
+    }
+    return pool;
+  }
+
   for (const item of values) {
     const cnt = titleCount.get(item.poemTitle) || 0;
     if (cnt >= 2) continue;
@@ -293,15 +353,30 @@ function selectDiverseTop(candidateMap, limit) {
   return pool;
 }
 
+function scanPoemsIntoMap(poems, ctx, candidateMap) {
+  for (const poem of poems) {
+    const clauses = poem.s.split(CLAUSE_SPLIT_RE);
+    for (const clause of clauses) {
+      if (Array.from(clause).length >= 2) {
+        scanClause(clause, poem, ctx, candidateMap);
+      }
+    }
+  }
+}
+
 export async function searchCandidatePool({ surname, gender, bazi, poolSize = 85 }) {
   const corpus = await ensureCorpusLoaded();
   const strokeX = surnameStrokeCount(surname, corpus.strokes);
+  const favList = bazi?.favorableWuxing || [];
+  const hasFav = favList.length > 0;
+  const maxStroke = hasFav ? 16 : 14;
+
   const ctx = {
     surname,
     gender,
     strokeX,
-    validDoubleStrokes: computeValidDoubleStrokes(strokeX),
-    validSingleStrokes: computeValidSingleStrokes(strokeX),
+    validDoubleStrokes: computeValidDoubleStrokes(strokeX, { maxStroke, allowGeneral: false }),
+    validSingleStrokes: computeValidSingleStrokes(strokeX, { maxStroke, allowGeneral: false }),
     positiveSet: new Set(corpus.positive_single),
     recentSet: new Set(recentNames),
     bazi,
@@ -310,27 +385,43 @@ export async function searchCandidatePool({ surname, gender, bazi, poolSize = 85
 
   const candidateMap = new Map();
   const matchingSurnamePoems = corpus.poems.filter((p) => p.s.includes(surname));
-  const surnamePoems = sampleRandom(matchingSurnamePoems, 40);
-  const randomSubset = sampleRandom(corpus.poems, 1500);
-  const sampledPoems = surnamePoems.concat(randomSubset);
+  const surnamePoems = sampleRandom(matchingSurnamePoems, hasFav ? 60 : 40);
+  const randomSubset = sampleRandom(corpus.poems, hasFav ? 2500 : 1500);
+  scanPoemsIntoMap(surnamePoems.concat(randomSubset), ctx, candidateMap);
 
-  for (const poem of sampledPoems) {
-    const clauses = poem.s.split(CLAUSE_SPLIT_RE);
-    for (const clause of clauses) {
-      if (Array.from(clause).length >= 2) {
-        scanClause(clause, poem, ctx, candidateMap);
-      }
+  if (hasFav) {
+    const countFav = () =>
+      Array.from(candidateMap.values()).filter((c) => hasFavorableWuxing(c, favList)).length;
+
+    if (countFav() < Math.min(poolSize, 36)) {
+      ctx.validDoubleStrokes = computeValidDoubleStrokes(strokeX, {
+        maxStroke: 16,
+        allowGeneral: true
+      });
+      ctx.validSingleStrokes = computeValidSingleStrokes(strokeX, {
+        maxStroke: 16,
+        allowGeneral: true
+      });
+      const extraSubset = sampleRandom(corpus.poems, 4500);
+      scanPoemsIntoMap(surnamePoems.concat(extraSubset), ctx, candidateMap);
     }
   }
 
-  return selectDiverseTop(candidateMap, poolSize);
+  return selectDiverseTop(candidateMap, poolSize, bazi);
 }
 
-export async function analyzeCustomPoem(surname, customPoem) {
+export async function analyzeCustomPoem(surname, customPoem, bazi = null) {
   const corpus = await ensureCorpusLoaded();
   const strokeX = surnameStrokeCount(surname, corpus.strokes);
-  const validDouble = computeValidDoubleStrokes(strokeX);
-  const validSingle = computeValidSingleStrokes(strokeX);
+  const hasFav = Boolean(bazi?.favorableWuxing?.length);
+  const validDouble = computeValidDoubleStrokes(strokeX, {
+    maxStroke: hasFav ? 16 : 14,
+    allowGeneral: hasFav
+  });
+  const validSingle = computeValidSingleStrokes(strokeX, {
+    maxStroke: hasFav ? 16 : 14,
+    allowGeneral: hasFav
+  });
 
   const rawChars = Array.from(customPoem).filter((ch) => corpus.strokes[ch] != null);
   const uniqueChars = Array.from(new Set(rawChars));
@@ -356,6 +447,15 @@ export async function analyzeCustomPoem(surname, customPoem) {
     }
   }
 
+  if (hasFav) {
+    const favList = bazi.favorableWuxing;
+    luckyPairs.sort((a, b) => {
+      const aHit = Array.from(a).filter((ch) => favList.includes(corpus.wuxing[ch] || "水")).length;
+      const bHit = Array.from(b).filter((ch) => favList.includes(corpus.wuxing[ch] || "水")).length;
+      return bHit - aHit;
+    });
+  }
+
   const luckyHint =
     luckyPairs.length === 0
       ? "可自由从该诗句中提炼 1~2 字自然美名"
@@ -364,11 +464,24 @@ export async function analyzeCustomPoem(surname, customPoem) {
   return `诗句各字康熙笔画与五行：${charDetails}。\n数理参考：${luckyHint}。`;
 }
 
-export async function extractCandidatesFromCustomPoem({ surname, customPoem, count = 3 }) {
+export async function extractCandidatesFromCustomPoem({
+  surname,
+  customPoem,
+  bazi = null,
+  count = 3
+}) {
   const corpus = await ensureCorpusLoaded();
   const strokeX = surnameStrokeCount(surname, corpus.strokes);
-  const validDouble = computeValidDoubleStrokes(strokeX);
-  const validSingle = computeValidSingleStrokes(strokeX);
+  const favList = bazi?.favorableWuxing || [];
+  const hasFav = favList.length > 0;
+  const validDouble = computeValidDoubleStrokes(strokeX, {
+    maxStroke: hasFav ? 16 : 14,
+    allowGeneral: hasFav
+  });
+  const validSingle = computeValidSingleStrokes(strokeX, {
+    maxStroke: hasFav ? 16 : 14,
+    allowGeneral: hasFav
+  });
   const chars = Array.from(customPoem).filter(
     (ch) => corpus.strokes[ch] != null && !surname.includes(ch)
   );
@@ -389,7 +502,13 @@ export async function extractCandidatesFromCustomPoem({ surname, customPoem, cou
     }
   }
 
-  if (names.length === 0) {
+  const hasFavInNames =
+    hasFav &&
+    names.some((fn) => Array.from(fn).some((ch) => favList.includes(corpus.wuxing[ch] || "水")));
+  const hasFavInPoem =
+    hasFav && chars.some((ch) => favList.includes(corpus.wuxing[ch] || "水"));
+
+  if (names.length === 0 || (hasFavInPoem && !hasFavInNames)) {
     for (let i = 0; i < chars.length; i++) {
       for (let j = i + 1; j < chars.length; j++) {
         if (chars[i] !== chars[j]) {
@@ -398,6 +517,14 @@ export async function extractCandidatesFromCustomPoem({ surname, customPoem, cou
         }
       }
     }
+  }
+
+  if (hasFav) {
+    names.sort((a, b) => {
+      const aHit = Array.from(a).filter((ch) => favList.includes(corpus.wuxing[ch] || "水")).length;
+      const bHit = Array.from(b).filter((ch) => favList.includes(corpus.wuxing[ch] || "水")).length;
+      return bHit - aHit;
+    });
   }
 
   return names.slice(0, count).map((fn) => {
