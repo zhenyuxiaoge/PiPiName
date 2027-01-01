@@ -1,44 +1,69 @@
-const CACHE_NAME = "pipiname-pwa-v3";
+const CACHE_NAME = "pipiname-pwa-v4";
 
 const PRECACHE_URLS = [
   "./",
   "./index.html",
-  "./styles.css",
+  "./styles.css?v=4",
   "./manifest.webmanifest",
-  "./js/app.js",
-  "./js/bazi.js",
-  "./js/corpus.js",
-  "./js/deepseek.js",
-  "./js/xhs.js",
-  "./js/card.js",
+  "./js/app.js?v=4",
+  "./js/bazi.js?v=4",
+  "./js/corpus.js?v=4",
+  "./js/deepseek.js?v=4",
+  "./js/xhs.js?v=4",
+  "./js/card.js?v=4",
   "./assets/apple-touch-icon.png",
   "./assets/icon-192.png",
   "./assets/icon-512.png",
   "./assets/favicon.png",
   "./assets/canva_bg.png",
   "./assets/seal_youxianzeming.png",
-  "./assets/corpus_bundle.json"
+  "./assets/corpus_bundle.json?v=4"
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS))
+    caches
+      .open(CACHE_NAME)
+      .then((cache) =>
+        Promise.all(
+          PRECACHE_URLS.map((url) =>
+            fetch(new Request(url, { cache: "reload" })).then((res) => {
+              if (!res.ok) throw new Error(`Precache failed: ${url}`);
+              return cache.put(url, res);
+            })
+          )
+        )
+      )
+      .then(() => self.skipWaiting())
   );
-  self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((key) => key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
       )
-    )
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
+
+function fetchWithTimeout(req, timeoutMs = 3500) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("timeout")), timeoutMs);
+    fetch(req, { cache: "no-cache" }).then(
+      (res) => {
+        clearTimeout(timer);
+        resolve(res);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
@@ -47,13 +72,35 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // 词库与水墨素材体积较大且稳定：优先读本地离线缓存
+  // HTML 导航：联网时优先协商最新入口（3.5 秒超时回退本地缓存），确保发版后打开即最新
+  if (req.mode === "navigate") {
+    event.respondWith(
+      caches.open(CACHE_NAME).then(async (cache) => {
+        try {
+          const netRes = await fetchWithTimeout(req, 3500);
+          if (netRes && netRes.ok) {
+            cache.put("./index.html", netRes.clone());
+            cache.put(req, netRes.clone());
+            return netRes;
+          }
+        } catch {
+          // 离线或弱网超时回退本地缓存
+        }
+        const cached = (await cache.match(req)) || (await cache.match("./index.html"));
+        if (cached) return cached;
+        throw new Error("Offline and uncached");
+      })
+    );
+    return;
+  }
+
+  // 词库与水墨素材体积较大（已通过 ?v=N 控制版本）：优先读本地离线缓存
   if (url.pathname.includes("/assets/")) {
     event.respondWith(
       caches.match(req).then(
         (cached) =>
           cached ||
-          fetch(req).then((res) => {
+          fetch(req, { cache: "no-cache" }).then((res) => {
             if (res.ok) {
               const clone = res.clone();
               caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
@@ -65,14 +112,12 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 页面与脚本：本地缓存优先秒开（避免国内直连 github.io 超时白屏），后台静默更新
+  // 脚本与样式：缓存秒开 + 绕过 HTTP 强缓存后台校验更新
   event.respondWith(
     caches.open(CACHE_NAME).then(async (cache) => {
-      const cached =
-        (await cache.match(req)) ||
-        (req.mode === "navigate" ? await cache.match("./index.html") : null);
+      const cached = await cache.match(req);
 
-      const networkFetch = fetch(req)
+      const networkFetch = fetch(req, { cache: "no-cache" })
         .then((res) => {
           if (res.ok) {
             cache.put(req, res.clone());

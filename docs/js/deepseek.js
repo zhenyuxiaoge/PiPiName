@@ -6,7 +6,7 @@ import {
   lookupWuxing,
   markUsed,
   searchCandidatePool
-} from "./corpus.js";
+} from "./corpus.js?v=4";
 
 const DEFAULT_BASE_URL = "https://api.deepseek.com";
 const KEY_STORAGE = "deepseek_api_key";
@@ -28,9 +28,14 @@ function buildSystemPrompt(bazi) {
   const favList = bazi?.favorableWuxing || [];
   const hasBaZi = favList.length > 0;
   const favText = favList.join("、");
+  const primaryFav = favList[0] || "";
+  const multiFavHint =
+    favList.length >= 2
+      ? `（其中排首位的【${primaryFav}】尤为关键，请确保入选名字重点补益【${primaryFav}】或兼补多种喜用五行，切勿全部偏向单一常见五行）`
+      : "";
   const coreRules = hasBaZi
     ? [
-        `3. 【八字喜用铁律】：当前宝宝喜用五行为【${favText}】，你挑选的每一个名字必须优先包含五行属【${favText}】的汉字，并在赏析中自然点明五行补益之妙！`,
+        `3. 【八字喜用铁律】：当前宝宝喜用五行为【${favText}】${multiFavHint}，你挑选的每一个名字必须包含五行属【${favText}】的汉字，并在赏析中自然点明五行补益之妙！`,
         "4. 【融姓入诗加分】：在满足八字喜用五行的前提下，若候选池中标有【★融姓入诗加分】的名字读起来自然优美，可优先入选并点明其融姓入诗之妙。"
       ]
     : [
@@ -185,9 +190,17 @@ function mergeSelected(parsed, pool, count, bazi = null) {
   const favList = bazi?.favorableWuxing || [];
   let orderedPool = pool;
   if (favList.length > 0) {
+    const favRank = (item) => {
+      const uniqueHits = new Set(item.charWuxing.filter((w) => favList.includes(w))).size;
+      const hitsPrimary = item.charWuxing.includes(favList[0]) ? 1 : 0;
+      return uniqueHits * 2 + hitsPrimary;
+    };
     const matchesFav = (item) => item.charWuxing.some((w) => favList.includes(w));
-    results.sort((a, b) => Number(matchesFav(b)) - Number(matchesFav(a)));
-    orderedPool = pool.filter(matchesFav).concat(pool.filter((item) => !matchesFav(item)));
+    results.sort((a, b) => favRank(b) - favRank(a));
+    orderedPool = pool
+      .filter(matchesFav)
+      .sort((a, b) => favRank(b) - favRank(a) || b.score - a.score)
+      .concat(pool.filter((item) => !matchesFav(item)));
   }
 
   for (const item of orderedPool) {

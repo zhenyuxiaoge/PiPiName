@@ -1,8 +1,8 @@
-import { calculateBaZi } from "./bazi.js";
-import { exportCardImage, renderCardToCanvas } from "./card.js";
-import { ensureCorpusLoaded } from "./corpus.js";
-import { generateNames, getDeepSeekSettings, saveDeepSeekSettings } from "./deepseek.js";
-import { formatPost, formatReply } from "./xhs.js";
+import { calculateBaZi } from "./bazi.js?v=4";
+import { exportCardImage, renderCardToCanvas } from "./card.js?v=4";
+import { ensureCorpusLoaded } from "./corpus.js?v=4";
+import { generateNames, getDeepSeekSettings, saveDeepSeekSettings } from "./deepseek.js?v=4";
+import { formatPost, formatReply } from "./xhs.js?v=4";
 
 const state = {
   surname: "蒋",
@@ -400,11 +400,30 @@ function initEvents() {
 }
 
 function registerServiceWorker() {
-  if ("serviceWorker" in navigator && window.isSecureContext) {
-    navigator.serviceWorker.register("./sw.js").catch(() => {
+  if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
+
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let refreshing = false;
+
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController || refreshing) return;
+    refreshing = true;
+    window.location.reload();
+  });
+
+  navigator.serviceWorker
+    .register("./sw.js", { updateViaCache: "none" })
+    .then((reg) => {
+      reg.update().catch(() => {});
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+          reg.update().catch(() => {});
+        }
+      });
+    })
+    .catch(() => {
       // ignore local non-https registration failure
     });
-  }
 }
 
 // 启动初始化并后台预热古籍词库

@@ -52,7 +52,7 @@ function saveRecentNames() {
 export async function ensureCorpusLoaded() {
   if (cachedBundle) return cachedBundle;
   if (!loadingPromise) {
-    loadingPromise = fetch("./assets/corpus_bundle.json")
+    loadingPromise = fetch("./assets/corpus_bundle.json?v=4")
       .then((res) => {
         if (!res.ok) throw new Error(`词库加载失败 (${res.status})`);
         return res.json();
@@ -222,23 +222,30 @@ function buildCandidate(firstName, st1, st2, poem, ctx) {
     BEST_STROKE_NUMBERS.has(renGe) &&
     BEST_STROKE_NUMBERS.has(diGe) &&
     (st2 === null || (BEST_STROKE_NUMBERS.has(zongGe) && BEST_STROKE_NUMBERS.has(waiGe)));
-  const favHits = ctx.bazi?.favorableWuxing?.length
-    ? charWx.filter((w) => ctx.bazi.favorableWuxing.includes(w)).length
+  const favList = ctx.bazi?.favorableWuxing || [];
+  const favHits = favList.length ? charWx.filter((w) => favList.includes(w)).length : 0;
+  const uniqueFavHits = favList.length
+    ? new Set(charWx.filter((w) => favList.includes(w))).size
     : 0;
 
   let score = 75 + Math.floor(Math.random() * 8);
   if (allGridBest) score += 4;
   if (GOOD_SANCAI.has(sancai)) score += 5;
   if (poem.s.includes(ctx.surname)) {
-    score += !ctx.bazi?.favorableWuxing?.length || favHits > 0 ? 16 : 5;
+    score += !favList.length || favHits > 0 ? 16 : 5;
   }
   if (FAMOUS_KEYWORDS.some((kw) => poem.t.includes(kw))) score += 6;
   const sentLen = Array.from(poem.s).length;
   if (sentLen >= 10 && sentLen <= 18) score += 3;
 
   if (ctx.bazi) {
-    if (favHits > 0) score += 18 + (favHits >= 2 ? 8 : 0);
-    if (charWx.some((w) => ctx.bazi.missingWuxing.includes(w))) score += 8;
+    if (favHits > 0) {
+      score += 18 + (uniqueFavHits >= 2 ? 12 : favHits >= 2 ? 4 : 0);
+    }
+    const uniqueMissHits = new Set(
+      charWx.filter((w) => ctx.bazi.missingWuxing.includes(w))
+    ).size;
+    if (uniqueMissHits > 0) score += 8 * uniqueMissHits;
   }
 
   const fullName = ctx.surname + firstName;
@@ -321,22 +328,55 @@ function selectDiverseTop(candidateMap, limit, bazi) {
   if (favList.length > 0) {
     const favItems = values.filter((item) => hasFavorableWuxing(item, favList));
     const otherItems = values.filter((item) => !hasFavorableWuxing(item, favList));
+    const picked = new Set();
 
-    for (const item of favItems) {
+    const tryAdd = (item) => {
+      if (picked.has(item.firstName)) return false;
       const cnt = titleCount.get(item.poemTitle) || 0;
-      if (cnt >= 2) continue;
+      if (cnt >= 2) return false;
+      picked.add(item.firstName);
       pool.push(item);
       titleCount.set(item.poemTitle, cnt + 1);
-      if (pool.length >= limit) break;
+      return true;
+    };
+
+    if (favList.length >= 2) {
+      // 1. 优先收录同时覆盖 2 种及以上喜用五行的双补佳名（如金+水、金+木）
+      const dualCap = Math.floor(limit * 0.4);
+      for (const item of favItems) {
+        if (pool.length >= dualCap) break;
+        const distinctCnt = new Set(item.charWuxing.filter((w) => favList.includes(w))).size;
+        if (distinctCnt >= 2) tryAdd(item);
+      }
+
+      // 2. 对每种喜用五行轮询分配名额，防止水/木/火高频词淹没金/土
+      const buckets = favList.map((wx) => favItems.filter((item) => item.charWuxing.includes(wx)));
+      const cursors = favList.map(() => 0);
+      let progressed = true;
+      while (pool.length < limit && progressed) {
+        progressed = false;
+        for (let b = 0; b < buckets.length && pool.length < limit; b++) {
+          const bucket = buckets[b];
+          while (cursors[b] < bucket.length) {
+            const candidate = bucket[cursors[b]++];
+            if (tryAdd(candidate)) {
+              progressed = true;
+              break;
+            }
+          }
+        }
+      }
+    } else {
+      for (const item of favItems) {
+        tryAdd(item);
+        if (pool.length >= limit) break;
+      }
     }
 
     const minFavPool = Math.min(limit, 12);
     if (pool.length < minFavPool) {
       for (const item of otherItems) {
-        const cnt = titleCount.get(item.poemTitle) || 0;
-        if (cnt >= 2) continue;
-        pool.push(item);
-        titleCount.set(item.poemTitle, cnt + 1);
+        tryAdd(item);
         if (pool.length >= minFavPool) break;
       }
     }
@@ -390,10 +430,13 @@ export async function searchCandidatePool({ surname, gender, bazi, poolSize = 85
   scanPoemsIntoMap(surnamePoems.concat(randomSubset), ctx, candidateMap);
 
   if (hasFav) {
-    const countFav = () =>
-      Array.from(candidateMap.values()).filter((c) => hasFavorableWuxing(c, favList)).length;
+    const minPerElem = Math.max(14, Math.floor(Math.min(poolSize, 48) / favList.length));
+    const allCands = Array.from(candidateMap.values());
+    const needsMoreRecall = favList.some(
+      (wx) => allCands.filter((c) => c.charWuxing.includes(wx)).length < minPerElem
+    );
 
-    if (countFav() < Math.min(poolSize, 36)) {
+    if (needsMoreRecall) {
       ctx.validDoubleStrokes = computeValidDoubleStrokes(strokeX, {
         maxStroke: 16,
         allowGeneral: true
