@@ -362,11 +362,26 @@ body {
   gap: 4px;
 }
 
+.bazi-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .bazi-pillars {
   font-family: "Songti SC", "STSong", Georgia, serif;
   font-weight: 600;
   color: var(--ink-main);
   font-size: 14.5px;
+}
+
+.copy-chip {
+  font-size: 12px;
+  padding: 4px 10px;
+  background: rgba(52, 114, 86, 0.12);
+  color: var(--bamboo);
+  font-weight: 600;
 }
 
 /* 卡片展示区 */
@@ -430,7 +445,105 @@ body {
   gap: 10px;
 }
 
-/* 纯文字回复框 */
+/* 纯文字分条回复卡片 */
+.reply-section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.reply-section-title {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink-main);
+}
+
+.reply-section-sub {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.reply-items-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.reply-item-card {
+  background: var(--bg-input);
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.reply-item-card.bazi-card {
+  background: #fbf8f1;
+  border-color: rgba(170, 150, 130, 0.34);
+}
+
+.reply-item-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.reply-item-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-main);
+}
+
+.reply-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.char-count-badge {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+.mini-copy-btn {
+  border: none;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #ffffff;
+  background: var(--cinnabar);
+  cursor: pointer;
+}
+
+.mini-copy-btn:active {
+  background: var(--cinnabar-active);
+  transform: scale(0.98);
+}
+
+.mini-copy-btn.bamboo {
+  background: var(--bamboo);
+}
+
+.mini-copy-btn.bamboo:active {
+  background: var(--bamboo-active);
+}
+
+.action-btn.subtle-outline {
+  background: var(--bg-subtle);
+  color: var(--ink-sub);
+  border: 1px solid var(--border-soft);
+  font-size: 13.5px;
+}
+
+.action-btn.subtle-outline:active {
+  background: #e5e0d5;
+}
+
 .reply-box {
   background: var(--bg-input);
   border: 1px solid var(--border-soft);
@@ -441,6 +554,14 @@ body {
   word-break: break-word;
   color: var(--ink-main);
   line-height: 1.68;
+}
+
+.reply-box.compact {
+  background: rgba(255, 255, 255, 0.65);
+  padding: 10px 11px;
+  border-radius: 9px;
+  font-size: 13px;
+  line-height: 1.62;
 }
 
 /* 设置与长按保存弹窗 */

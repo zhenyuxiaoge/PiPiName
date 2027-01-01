@@ -1,8 +1,13 @@
-import { calculateBaZi } from "./bazi.js?v=4";
-import { exportCardImage, renderCardToCanvas } from "./card.js?v=4";
-import { ensureCorpusLoaded } from "./corpus.js?v=4";
-import { generateNames, getDeepSeekSettings, saveDeepSeekSettings } from "./deepseek.js?v=4";
-import { formatPost, formatReply } from "./xhs.js?v=4";
+import { calculateBaZi } from "./bazi.js?v=5";
+import { exportCardImage, renderCardToCanvas } from "./card.js?v=5";
+import { ensureCorpusLoaded } from "./corpus.js?v=5";
+import { generateNames, getDeepSeekSettings, saveDeepSeekSettings } from "./deepseek.js?v=5";
+import {
+  formatBaZiReply,
+  formatPost,
+  formatReply,
+  formatSingleNameReply
+} from "./xhs.js?v=5";
 
 const state = {
   surname: "蒋",
@@ -38,6 +43,7 @@ const els = {
   baziSummaryBox: document.getElementById("bazi-summary-box"),
   baziPillarsText: document.getElementById("bazi-pillars-text"),
   baziSummaryText: document.getElementById("bazi-summary-text"),
+  btnCopyBaziTop: document.getElementById("btn-copy-bazi-top"),
   postModeView: document.getElementById("post-mode-view"),
   replyModeView: document.getElementById("reply-mode-view"),
   segCandidates: document.getElementById("seg-candidates"),
@@ -47,7 +53,11 @@ const els = {
   btnSaveCard: document.getElementById("btn-save-card"),
   btnCopyPost: document.getElementById("btn-copy-post"),
   btnPreviewModal: document.getElementById("btn-preview-modal"),
-  replyTextBox: document.getElementById("reply-text-box"),
+  replyBaziCard: document.getElementById("reply-bazi-card"),
+  replyBaziCount: document.getElementById("reply-bazi-count"),
+  btnCopyBaziReply: document.getElementById("btn-copy-bazi-reply"),
+  replyBaziBox: document.getElementById("reply-bazi-box"),
+  replyItemsList: document.getElementById("reply-items-list"),
   btnCopyReply: document.getElementById("btn-copy-reply"),
   settingsModal: document.getElementById("settings-modal"),
   btnSaveSettings: document.getElementById("btn-save-settings"),
@@ -156,13 +166,62 @@ async function renderResults() {
   } else {
     els.postModeView.classList.add("hidden");
     els.replyModeView.classList.remove("hidden");
-    els.replyTextBox.textContent = formatReply({
-      surname: state.surname,
-      gender: state.gender,
-      bazi: state.baziInfo,
-      candidates: state.candidates
-    });
+    renderReplyMode();
   }
+}
+
+function renderReplyMode() {
+  if (state.baziInfo) {
+    const baziText = formatBaZiReply(state.baziInfo);
+    els.replyBaziCard.classList.remove("hidden");
+    els.replyBaziBox.textContent = baziText;
+    els.replyBaziCount.textContent = `${Array.from(baziText).length} 字`;
+  } else {
+    els.replyBaziCard.classList.add("hidden");
+  }
+
+  els.replyItemsList.innerHTML = "";
+  state.candidates.forEach((cand, idx) => {
+    const singleText = formatSingleNameReply(cand, state.baziInfo);
+    const charLen = Array.from(singleText).length;
+
+    const card = document.createElement("div");
+    card.className = "reply-item-card";
+
+    const header = document.createElement("div");
+    header.className = "reply-item-header";
+
+    const label = document.createElement("span");
+    label.className = "reply-item-label";
+    const wxTag = cand.charWuxing?.length ? ` · ${cand.charWuxing.join("/")}` : "";
+    label.textContent = `佳名 ${idx + 1}：${cand.fullName}${wxTag}`;
+
+    const actions = document.createElement("div");
+    actions.className = "reply-item-actions";
+
+    const badge = document.createElement("span");
+    badge.className = "char-count-badge";
+    badge.textContent = `${charLen} 字`;
+
+    const copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "mini-copy-btn";
+    copyBtn.textContent = "复制此名";
+    copyBtn.addEventListener("click", async () => {
+      await copyToClipboard(singleText);
+      showToast(`📋 已复制「${cand.fullName}」单条回复（${charLen}字）`);
+    });
+
+    actions.append(badge, copyBtn);
+    header.append(label, actions);
+
+    const body = document.createElement("div");
+    body.className = "reply-box compact";
+    body.textContent = singleText;
+
+    card.append(header, body);
+    els.replyItemsList.appendChild(card);
+  });
 }
 
 function renderCandidateTabs() {
@@ -349,6 +408,16 @@ function initEvents() {
     showToast(`📋 已复制「${cand.fullName}」的小红书推文文案！`);
   });
 
+  const handleCopyBazi = async () => {
+    if (!state.baziInfo) return;
+    const text = formatBaZiReply(state.baziInfo);
+    await copyToClipboard(text);
+    showToast(`📋 已复制生辰八字简析（${Array.from(text).length}字）`);
+  };
+
+  els.btnCopyBaziTop.addEventListener("click", handleCopyBazi);
+  els.btnCopyBaziReply.addEventListener("click", handleCopyBazi);
+
   els.btnCopyReply.addEventListener("click", async () => {
     const text = formatReply({
       surname: state.surname,
@@ -357,7 +426,7 @@ function initEvents() {
       candidates: state.candidates
     });
     await copyToClipboard(text);
-    showToast("📋 评论区回复已复制到剪贴板！");
+    showToast("📋 已复制全部合并回复文案！");
   });
 
   // 设置面板交互

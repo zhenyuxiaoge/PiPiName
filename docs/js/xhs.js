@@ -73,6 +73,30 @@ export function formatPost({ surname, gender, bazi, candidates }) {
   return lines.join("\n");
 }
 
+export function formatBaZiReply(bazi) {
+  if (!bazi) return "";
+  const pillars = (bazi.bazi || []).join(" ");
+  const sx = bazi.shengxiao ? `（属${bazi.shengxiao}）` : "";
+  const summary = (bazi.summary || "").trim();
+  return [`🧭 八字简析：${pillars}${sx}`, summary ? `• ${summary}` : ""]
+    .filter(Boolean)
+    .join("\n");
+}
+
+export function formatSingleNameReply(item, bazi = null) {
+  if (!item) return "";
+  const wxStr = (item.charWuxing || []).join("/");
+  const metaParts = [item.pinyin, bazi && wxStr ? `五行：${wxStr}` : ""].filter(Boolean);
+  const header = metaParts.length
+    ? `【${item.fullName}】（${metaParts.join("｜")}）`
+    : `【${item.fullName}】`;
+  return [
+    header,
+    `• 诗词出处：${item.poemTitle} “${item.poemQuote}”`,
+    `• 意境寓意：${item.conception}`
+  ].join("\n");
+}
+
 export function formatReply({ surname, gender, bazi, candidates }) {
   const top = (candidates || []).slice(0, 3);
   const lines = ["挑了几个，可以参考：\n"];

@@ -18,7 +18,7 @@
     <link rel="icon" type="image/png" href="./assets/favicon.png" />
     <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="stylesheet" href="./styles.css?v=4" />
+    <link rel="stylesheet" href="./styles.css?v=5" />
   </head>
   <body>
     <header class="topbar">
@@ -117,7 +117,10 @@
       <section id="results-section" class="results-stack hidden">
         <!-- 八字排盘摘要（开启生辰时显示） -->
         <div id="bazi-summary-box" class="bazi-bar hidden">
-          <div id="bazi-pillars-text" class="bazi-pillars"></div>
+          <div class="bazi-bar-head">
+            <div id="bazi-pillars-text" class="bazi-pillars"></div>
+            <button id="btn-copy-bazi-top" type="button" class="chip-btn copy-chip">复制八字</button>
+          </div>
           <div id="bazi-summary-text"></div>
         </div>
 
@@ -149,10 +152,30 @@
 
         <!-- 仅文字 视图 -->
         <div id="reply-mode-view" class="panel results-stack hidden">
-          <div style="font-size: 14px; font-weight: 600;">💬 评论区高情商秒回文案：</div>
-          <div id="reply-text-box" class="reply-box"></div>
-          <button id="btn-copy-reply" type="button" class="action-btn cinnabar">
-            <span>一键复制评论回复文案</span>
+          <div class="reply-section-head">
+            <div class="reply-section-title">💬 评论区拆分秒回（适配小红书字数限制）</div>
+            <div class="reply-section-sub">可单独复制八字或任一名字逐条回复评论区</div>
+          </div>
+
+          <!-- 单独复制生辰八字卡片 -->
+          <div id="reply-bazi-card" class="reply-item-card bazi-card hidden">
+            <div class="reply-item-header">
+              <span class="reply-item-label">🧭 生辰八字简析</span>
+              <div class="reply-item-actions">
+                <span id="reply-bazi-count" class="char-count-badge"></span>
+                <button id="btn-copy-bazi-reply" type="button" class="mini-copy-btn bamboo">
+                  复制八字
+                </button>
+              </div>
+            </div>
+            <div id="reply-bazi-box" class="reply-box compact"></div>
+          </div>
+
+          <!-- 候选名字独立复制列表 -->
+          <div id="reply-items-list" class="reply-items-stack"></div>
+
+          <button id="btn-copy-reply" type="button" class="action-btn subtle-outline">
+            <span>复制全部合并内容（适合私信 / 备忘）</span>
           </button>
         </div>
       </section>
@@ -198,7 +221,7 @@
         </div>
 
         <div class="field-group">
-          <label>关于「有仙则名」PWA 版（v4 · 八字喜用增强）</label>
+          <label>关于「有仙则名」PWA 版（v5 · 分条评论复制）</label>
           <p class="hint-text">
             融合生辰八字五行生克、康熙字典三才五格数理（3.28 万句古典诗词本地离线库）与 DeepSeek 诗意构思。添加到主屏幕后永久有效，无 7 天签名限制。
           </p>
@@ -219,6 +242,6 @@
 
     <div id="toast" class="toast hidden"></div>
 
-    <script type="module" src="./js/app.js?v=4"></script>
+    <script type="module" src="./js/app.js?v=5"></script>
   </body>
 </html>

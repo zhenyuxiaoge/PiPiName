@@ -52,7 +52,7 @@ function saveRecentNames() {
 export async function ensureCorpusLoaded() {
   if (cachedBundle) return cachedBundle;
   if (!loadingPromise) {
-    loadingPromise = fetch("./assets/corpus_bundle.json?v=4")
+    loadingPromise = fetch("./assets/corpus_bundle.json?v=5")
       .then((res) => {
         if (!res.ok) throw new Error(`词库加载失败 (${res.status})`);
         return res.json();

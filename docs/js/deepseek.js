@@ -6,7 +6,7 @@ import {
   lookupWuxing,
   markUsed,
   searchCandidatePool
-} from "./corpus.js?v=4";
+} from "./corpus.js?v=5";
 
 const DEFAULT_BASE_URL = "https://api.deepseek.com";
 const KEY_STORAGE = "deepseek_api_key";

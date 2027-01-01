@@ -1,23 +1,23 @@
-const CACHE_NAME = "pipiname-pwa-v4";
+const CACHE_NAME = "pipiname-pwa-v5";
 
 const PRECACHE_URLS = [
   "./",
   "./index.html",
-  "./styles.css?v=4",
+  "./styles.css?v=5",
   "./manifest.webmanifest",
-  "./js/app.js?v=4",
-  "./js/bazi.js?v=4",
-  "./js/corpus.js?v=4",
-  "./js/deepseek.js?v=4",
-  "./js/xhs.js?v=4",
-  "./js/card.js?v=4",
+  "./js/app.js?v=5",
+  "./js/bazi.js?v=5",
+  "./js/corpus.js?v=5",
+  "./js/deepseek.js?v=5",
+  "./js/xhs.js?v=5",
+  "./js/card.js?v=5",
   "./assets/apple-touch-icon.png",
   "./assets/icon-192.png",
   "./assets/icon-512.png",
   "./assets/favicon.png",
   "./assets/canva_bg.png",
   "./assets/seal_youxianzeming.png",
-  "./assets/corpus_bundle.json?v=4"
+  "./assets/corpus_bundle.json?v=5"
 ];
 
 self.addEventListener("install", (event) => {
